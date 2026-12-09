@@ -1,0 +1,10 @@
+line-length = 120
+target-version = "py311"
+
+[lint]
+select = ["E", "F", "UP", "B", "BLE"]
+
+[lint.per-file-ignores]
+# The routers deliberately catch every exception and turn it into the same
+# {"error": ...} 500 body the Express controllers returned.
+"app/routers/*.py" = ["BLE001"]

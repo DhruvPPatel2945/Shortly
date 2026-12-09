@@ -1,0 +1,24 @@
+# Local Postgres for development. `docker compose up -d` creates the database
+# and applies sql/schema.sql on first boot (docker-entrypoint-initdb.d).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: shortly-postgres
+    environment:
+      POSTGRES_USER: shortly
+      POSTGRES_PASSWORD: shortly
+      POSTGRES_DB: shortly
+    ports:
+      # 55432 on the host: 5432 is often already taken by a local Postgres.
+      - "55432:5432"
+    volumes:
+      - shortly-data:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shortly -d shortly"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  shortly-data:
