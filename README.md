@@ -10,22 +10,94 @@ Python port of the Express URL shortener: same routes, same JSON, same PostgreSQ
 | GET | /api/stats/{shortCode} | 200 analytics object | 404, 500 |
 | GET | /{shortCode} | 302 to `long_url` | 404, 500 |
 
-## Run locally
+## Installation
+
+### 1. Clone the repository
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements-dev.txt
-
-copy .env.example .env
-docker compose up -d         # local Postgres on host port 55432, applies sql/schema.sql
-python -m app.init_db        # no-op if the schema is already there
-python -m app.main           # serves on PORT from .env, bound to 0.0.0.0
+git clone https://github.com/DhruvPPatel2945/Shortly.git
+cd Shortly
 ```
 
-`uvicorn app.main:app --reload --port 3000` works too. Interactive docs: http://localhost:3000/docs
+### 2. Create a virtual environment & install dependencies
 
-For Neon, replace `DATABASE_URL` in `.env` with your pooled connection string and skip Docker.
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+```
+
+**macOS / Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+### 3. Configure environment variables
+
+Copy `.env.example` to `.env` and set your PostgreSQL / Neon `DATABASE_URL`:
+
+```powershell
+# Windows
+copy .env.example .env
+```
+```bash
+# macOS / Linux
+cp .env.example .env
+```
+
+- **Using Neon:** Paste your pooled (`-pooler`) Neon connection string into `DATABASE_URL` in `.env` (keep `?sslmode=require`).
+- **Using local Docker Postgres:**
+  ```bash
+  docker compose up -d         # starts Postgres on port 55432 and applies sql/schema.sql
+  ```
+
+### 4. Initialize the database schema
+
+```bash
+python -m app.init_db        # safe to re-run; no-op if tables already exist
+```
+
+## Usage
+
+### Start the server
+
+```bash
+python -m app.main           # serves on PORT from .env (default: http://localhost:3000)
+```
+
+Or with auto-reload during development:
+```bash
+uvicorn app.main:app --reload --port 3000
+```
+
+Interactive API docs (Swagger UI): http://localhost:3000/docs
+
+### Example API calls
+
+**1. Shorten a URL:**
+```bash
+curl -X POST http://localhost:3000/api/shorten \
+  -H "Content-Type: application/json" \
+  -d '{"longUrl": "https://example.com/docs"}'
+```
+Response (`201 Created`):
+```json
+{
+  "shortCode": "AbC1234",
+  "shortUrl": "http://localhost:3000/AbC1234"
+}
+```
+
+**2. Visit / redirect a short URL:**
+Open `http://localhost:3000/AbC1234` in a browser (or `curl -i http://localhost:3000/AbC1234`). It responds with `302 Found` to the original URL and logs the click.
+
+**3. View click analytics:**
+```bash
+curl http://localhost:3000/api/stats/AbC1234
+```
 
 ## Tests
 
